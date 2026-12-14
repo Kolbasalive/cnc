@@ -1,5 +1,5 @@
 -- Демо-данные для локального просмотра дашборда.
--- Запуск: psql -p 55432 -U cnc -d cnc -f seed-demo.sql
+-- Запуск из этого каталога: psql "postgres://cnc@127.0.0.1:5432/cnc" -f seed-demo.sql
 
 DO $$
 DECLARE
