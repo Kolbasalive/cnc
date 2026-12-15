@@ -48,6 +48,10 @@ func main() {
 		logger.Println("db ping:", err)
 		os.Exit(1)
 	}
+	if err := ensureDemoStand(ctx, pool); err != nil {
+		logger.Println("demo stand:", err)
+		os.Exit(1)
+	}
 	logger.Println("database connected")
 
 	go pollCNC(ctx, pool)

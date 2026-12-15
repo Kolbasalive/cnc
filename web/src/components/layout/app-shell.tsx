@@ -1,6 +1,7 @@
-import { Activity, BarChart3, Cog, LayoutDashboard, Radio, Server } from "lucide-react";
+import { Activity, BarChart3, Cog, LayoutDashboard, Radio, ScrollText, Server } from "lucide-react";
 import { Suspense } from "react";
 import { NavLink, Outlet } from "react-router-dom";
+import { ErrorToasts } from "@/components/error-toasts";
 import { RouteFallback } from "@/components/route-fallback";
 import { useNow } from "@/hooks/use-now";
 import { formatTime } from "@/lib/format";
@@ -10,6 +11,8 @@ const NAV_ITEMS = [
   { to: "/", label: "Обзор", icon: LayoutDashboard, end: true },
   { to: "/stands/3", label: "Стенд 3", icon: Cog },
   { to: "/stands/5", label: "Стенд 5", icon: Cog },
+  { to: "/stands/lathe", label: "Демо-токарный", icon: Activity },
+  { to: "/history", label: "История", icon: ScrollText },
   { to: "/mqtt", label: "MQTT-топики", icon: Radio },
   { to: "/analytics", label: "Аналитика", icon: BarChart3 },
 ];
@@ -118,6 +121,7 @@ export function AppShell() {
             </Suspense>
           </div>
         </main>
+        <ErrorToasts />
       </div>
     </div>
   );

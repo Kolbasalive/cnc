@@ -1,7 +1,8 @@
 import { AlertTriangle, CheckCircle2, Cog, Radio } from "lucide-react";
 import type { Snapshot, SnapshotError } from "@/api/queries";
 import { useOverview } from "@/api/queries";
-import { DemoLatheCard } from "@/components/demo-lathe-card";
+import { ErrorWatchSwitch } from "@/components/error-watch-switch";
+import { LatheStandCard } from "@/components/lathe-stand-card";
 import { SensorCard } from "@/components/sensor-card";
 import { StandCard } from "@/components/stand-card";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +12,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { RefreshButton } from "@/components/ui/refresh-button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { errorWatchKey } from "@/lib/error-watch";
 import { formatDateTime } from "@/lib/format";
 import { groupSensors } from "@/lib/sensors";
 
@@ -96,6 +98,10 @@ function CurrentErrors({ stands }: { stands: Snapshot[] }) {
                   {error.code ? (
                     <span className="font-mono text-rose-200/90">{error.code}</span>
                   ) : null}
+                  <ErrorWatchSwitch
+                    watchKey={errorWatchKey(error.standId, error.code, error.channel)}
+                    label={`Стенд ${error.standId} · ${error.code || "без кода"} · канал ${error.channel}`}
+                  />
                   <span className="ml-auto text-muted">{formatDateTime(error.snapshotAt)}</span>
                 </div>
                 <p className="mt-1 text-sm text-foreground">{error.message || "Без описания"}</p>
@@ -122,7 +128,7 @@ export function OverviewPage() {
       <PageHeader
         eyebrow="Телеметрия"
         title="Обзор"
-        description="Последние снимки стендов 3 и 5, климат и сигналы демо-токарного. Данные обновляются каждые 5 секунд."
+        description="Последние снимки стендов 3 и 5 и демо-токарного. Ошибки всплывают снизу, пока вкладка открыта."
         actions={
           <>
             {overview.dataUpdatedAt ? (
@@ -143,7 +149,7 @@ export function OverviewPage() {
 
       {data ? (
         <div className="space-y-6">
-          <section className="grid gap-4 md:grid-cols-2">
+          <section className="grid gap-4 xl:grid-cols-3">
             {[3, 5].map((standId) => {
               const snapshot = data.stands.find((item) => item.stand_id === standId);
               return snapshot ? (
@@ -152,36 +158,34 @@ export function OverviewPage() {
                 <MissingStand key={standId} standId={standId} />
               );
             })}
+            <LatheStandCard points={data.demo_lathe} sensors={data.sensors} />
           </section>
 
           <section>
             <div className="mb-3 flex items-center gap-2">
-              <h2 className="text-sm font-medium text-foreground">Климат</h2>
-              <span className="text-[11px] text-muted">последние значения по источникам</span>
+              <h2 className="text-sm font-medium text-foreground">Климат стендов</h2>
+              <span className="text-[11px] text-muted">датчики sensor/t3, h3, t5, h5</span>
             </div>
-            {groupSensors(data.sensors).length > 0 ? (
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {groupSensors(data.sensors).map((group) => (
-                  <SensorCard key={group.key} group={group} />
-                ))}
+            {groupSensors(data.sensors.filter((sensor) => sensor.source === "stand")).length > 0 ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {groupSensors(data.sensors.filter((sensor) => sensor.source === "stand")).map(
+                  (group) => (
+                    <SensorCard key={group.key} group={group} />
+                  ),
+                )}
               </div>
             ) : (
               <Panel className="p-4">
                 <EmptyState
                   icon={Radio}
-                  title="Датчики пока молчат"
-                  description="В sensor_readings ещё нет данных температуры и влажности."
+                  title="Датчики стендов молчат"
+                  description="В sensor_readings ещё нет температуры и влажности стендов 3 и 5."
                 />
               </Panel>
             )}
           </section>
 
-          <section className="grid gap-4 xl:grid-cols-3">
-            <DemoLatheCard points={data.demo_lathe} />
-            <div className="xl:col-span-2">
-              <CurrentErrors stands={data.stands} />
-            </div>
-          </section>
+          <CurrentErrors stands={data.stands} />
         </div>
       ) : null}
 

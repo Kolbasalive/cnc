@@ -144,6 +144,58 @@ export function useDemoPrograms(range: RangeKey) {
   });
 }
 
+export function useSensorLatest() {
+  return useQuery({
+    queryKey: ["sensors-latest"],
+    queryFn: () => unwrap(api.GET("/api/sensors/latest")),
+    refetchInterval: LIVE_INTERVAL,
+  });
+}
+
+export function useSensorHistory(
+  source: SensorPoint["source"] | null,
+  range: RangeKey,
+  stand?: StandId,
+) {
+  return useQuery({
+    queryKey: ["sensor-history", source, stand ?? null, range],
+    queryFn: () => {
+      const { from, to } = rangeSpan(range);
+      return unwrap(
+        api.GET("/api/sensors/history", {
+          params: { query: { source: source ?? undefined, stand, from, to } },
+        }),
+      );
+    },
+    refetchInterval: HISTORY_INTERVAL,
+  });
+}
+
+export function useLatheLatest() {
+  return useQuery({
+    queryKey: ["lathe-latest"],
+    queryFn: () => unwrap(api.GET("/api/demo-lathe/latest")),
+    refetchInterval: LIVE_INTERVAL,
+  });
+}
+
+export type LatheSignal = "x" | "z" | "program" | "program_percent";
+
+export function useLatheHistory(signal: LatheSignal, range: RangeKey) {
+  return useQuery({
+    queryKey: ["lathe-history", signal, range],
+    queryFn: () => {
+      const { from, to } = rangeSpan(range);
+      return unwrap(
+        api.GET("/api/demo-lathe/history", {
+          params: { query: { signal, from, to } },
+        }),
+      );
+    },
+    refetchInterval: HISTORY_INTERVAL,
+  });
+}
+
 export function useClimateMatches(range: RangeKey) {
   return useQuery({
     queryKey: ["climate-matches", range],

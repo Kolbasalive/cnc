@@ -1,6 +1,7 @@
 import { Activity, FlaskConical, Timer } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { type StandId, useAvailability, useClimateMatches, useDemoPrograms } from "@/api/queries";
+import { CsvButton } from "@/components/csv-button";
 import { ShareBars } from "@/components/share-bars";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -173,6 +174,70 @@ function ClimateMatches({ range }: { range: RangeKey }) {
   );
 }
 
+function AnalyticsExport({ range }: { range: RangeKey }) {
+  const stand3 = useAvailability(3, range);
+  const stand5 = useAvailability(5, range);
+  const programs = useDemoPrograms(range);
+  const matches = useClimateMatches(range);
+  const rows = [
+    ["секция", "объект", "показатель", "значение", "начало", "конец"],
+    ...[stand3.data, stand5.data].flatMap((item) =>
+      item
+        ? [
+            ["доступность", String(item.stand_id), "online %", String(item.online_percent), "", ""],
+            [
+              "доступность",
+              String(item.stand_id),
+              "offline %",
+              String(item.offline_percent),
+              "",
+              "",
+            ],
+            ["доступность", String(item.stand_id), "online с", String(item.online_seconds), "", ""],
+            [
+              "доступность",
+              String(item.stand_id),
+              "offline с",
+              String(item.offline_seconds),
+              "",
+              "",
+            ],
+          ]
+        : [],
+    ),
+    ...(programs.data?.items ?? []).map((item) => [
+      "программа демо-токарного",
+      item.label,
+      "доля %",
+      String(item.percent),
+      "",
+      formatDuration(item.seconds),
+    ]),
+    ...(programs.data?.longest
+      ? [
+          [
+            "самая длинная программа",
+            programs.data.longest.label,
+            "секунды",
+            String(programs.data.longest.seconds),
+            programs.data.longest.started_at,
+            programs.data.longest.ended_at,
+          ],
+        ]
+      : []),
+    ...(matches.data?.items ?? []).map((item) => [
+      "температура=влажность",
+      "демо-токарный",
+      "значение",
+      String(item.value),
+      item.received_at,
+      "",
+    ]),
+  ];
+
+  return <CsvButton filename={`analytics-${range}.csv`} rows={rows} />;
+}
+
 export function AnalyticsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const rawRange = searchParams.get("range");
@@ -189,8 +254,13 @@ export function AnalyticsPage() {
       <PageHeader
         eyebrow="Аналитика"
         title="Отчёты"
-        description="Доступность стендов, программы демо-токарного и забавная корреляция температуры с влажностью."
-        actions={<RangeTabs value={range} onChange={setRange} />}
+        description="Доступность стендов, программы демо-токарного и моменты, когда температура равна влажности."
+        actions={
+          <>
+            <AnalyticsExport range={range} />
+            <RangeTabs value={range} onChange={setRange} />
+          </>
+        }
       />
 
       <div className="space-y-4">

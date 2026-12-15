@@ -70,13 +70,13 @@ func saveMQTT(ctx context.Context, pool *pgxpool.Pool, topic, valueText string) 
 func classifySensor(topic string) (source string, standID *int, metric string, ok bool) {
 	switch topic {
 	case "demodata/temp":
-		return "demodata", nil, "temp", true
+		return "demodata", demoStandID(), "temp", true
 	case "demodata/hump":
-		return "demodata", nil, "humidity", true
+		return "demodata", demoStandID(), "humidity", true
 	case "cncmqtt/temp":
-		return "demo_lathe", nil, "temp", true
+		return "demo_lathe", demoStandID(), "temp", true
 	case "cncmqtt/hump":
-		return "demo_lathe", nil, "humidity", true
+		return "demo_lathe", demoStandID(), "humidity", true
 	}
 
 	rest, found := strings.CutPrefix(topic, "sensor/")
@@ -98,6 +98,33 @@ func classifySensor(topic string) (source string, standID *int, metric string, o
 		return "", nil, "", false
 	}
 	return "stand", &stand, metric, true
+}
+
+func demoStandID() *int {
+	id := 1
+	return &id
+}
+
+func ensureDemoStand(ctx context.Context, pool *pgxpool.Pool) error {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+
+	_, err := pool.Exec(ctx, `
+		INSERT INTO stands (id, name)
+		VALUES (1, 'Демо-токарный')
+		ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name
+	`)
+	if err != nil {
+		return err
+	}
+
+	_, err = pool.Exec(ctx, `
+		UPDATE sensor_readings
+		SET stand_id = 1
+		WHERE source IN ('demodata', 'demo_lathe')
+		  AND stand_id IS NULL
+	`)
+	return err
 }
 
 func classifyLathe(topic string) (string, bool) {

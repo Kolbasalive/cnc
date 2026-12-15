@@ -20,7 +20,9 @@ import {
   useStandErrors,
   useStandShare,
 } from "@/api/queries";
+import { CsvButton } from "@/components/csv-button";
 import { EChart } from "@/components/e-chart";
+import { ErrorWatchSwitch } from "@/components/error-watch-switch";
 import { RelativeTime } from "@/components/relative-time";
 import { ShareBars } from "@/components/share-bars";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +34,7 @@ import { Progress } from "@/components/ui/progress";
 import { RangeTabs } from "@/components/ui/range-tabs";
 import { RefreshButton } from "@/components/ui/refresh-button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { errorWatchKey } from "@/lib/error-watch";
 import {
   formatDateTime,
   formatDuration,
@@ -485,7 +488,44 @@ function ErrorsPanel({ stand, range }: { stand: StandId; range: RangeKey }) {
       <PanelHeader
         title="Журнал ошибок"
         description={`за ${rangeLabel(range)} · с температурой и влажностью на момент ошибки`}
-        action={<Badge tone={items.length > 0 ? "danger" : "ok"}>{items.length}</Badge>}
+        action={
+          <div className="flex items-center gap-2">
+            <CsvButton
+              filename={`errors-stand-${stand}-${range}.csv`}
+              rows={[
+                [
+                  "время приёма",
+                  "время станка",
+                  "канал",
+                  "код",
+                  "сообщение",
+                  "описание",
+                  "действие",
+                  "программа",
+                  "температура",
+                  "влажность",
+                ],
+                ...items.map((item) => [
+                  item.received_at,
+                  item.reported_at ?? "",
+                  String(item.channel),
+                  item.code,
+                  item.message,
+                  item.description,
+                  item.action,
+                  item.program_name,
+                  item.temperature === null || item.temperature === undefined
+                    ? ""
+                    : String(item.temperature),
+                  item.humidity === null || item.humidity === undefined
+                    ? ""
+                    : String(item.humidity),
+                ]),
+              ]}
+            />
+            <Badge tone={items.length > 0 ? "danger" : "ok"}>{items.length}</Badge>
+          </div>
+        }
       />
 
       <div className="mt-4">
@@ -510,9 +550,11 @@ function ErrorsPanel({ stand, range }: { stand: StandId; range: RangeKey }) {
                   <th className="px-2 py-2 font-medium">Код</th>
                   <th className="px-2 py-2 font-medium">Кан.</th>
                   <th className="px-2 py-2 font-medium">Сообщение</th>
+                  <th className="px-2 py-2 font-medium">Программа</th>
                   <th className="px-2 py-2 font-medium">Действие</th>
                   <th className="px-2 py-2 text-right font-medium">T°</th>
                   <th className="px-2 py-2 text-right font-medium">H%</th>
+                  <th className="px-2 py-2 font-medium">Следить</th>
                 </tr>
               </thead>
               <tbody>
@@ -534,6 +576,9 @@ function ErrorsPanel({ stand, range }: { stand: StandId; range: RangeKey }) {
                         <p className="mt-0.5 text-[11px] text-muted">{item.description}</p>
                       ) : null}
                     </td>
+                    <td className="px-2 py-2 font-mono text-[11px] text-foreground">
+                      {item.program_name || "—"}
+                    </td>
                     <td className="px-2 py-2 text-muted">{item.action || "—"}</td>
                     <td className="px-2 py-2 text-right font-mono tabular text-muted">
                       {item.temperature !== null && item.temperature !== undefined
@@ -544,6 +589,12 @@ function ErrorsPanel({ stand, range }: { stand: StandId; range: RangeKey }) {
                       {item.humidity !== null && item.humidity !== undefined
                         ? formatNumber(item.humidity, 1)
                         : "—"}
+                    </td>
+                    <td className="px-2 py-2">
+                      <ErrorWatchSwitch
+                        watchKey={errorWatchKey(stand, item.code, item.channel)}
+                        label={`Стенд ${stand} · ${item.code || "без кода"} · канал ${item.channel}`}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -610,7 +661,19 @@ export function StandPage() {
                   Стенд {item}
                 </Link>
               ))}
+              <Link
+                to={`/stands/lathe?range=${range}`}
+                className="rounded-md px-2.5 py-1 text-xs font-medium text-muted transition hover:text-foreground"
+              >
+                Демо
+              </Link>
             </div>
+            <Link
+              to={`/history?view=stand-${stand}&range=${range}`}
+              className="rounded-lg border border-border bg-panel px-2.5 py-1.5 text-xs text-muted hover:text-foreground"
+            >
+              История
+            </Link>
             <RangeTabs value={range} onChange={setRange} />
           </>
         }

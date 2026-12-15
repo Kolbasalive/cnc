@@ -13,13 +13,21 @@ const MqttPage = lazy(() =>
 const AnalyticsPage = lazy(() =>
   import("@/pages/analytics-page").then((module) => ({ default: module.AnalyticsPage })),
 );
+const LatheStandPage = lazy(() =>
+  import("@/pages/lathe-stand-page").then((module) => ({ default: module.LatheStandPage })),
+);
+const HistoryPage = lazy(() =>
+  import("@/pages/history-page").then((module) => ({ default: module.HistoryPage })),
+);
 
 export default function App() {
   return (
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<OverviewPage />} />
+        <Route path="stands/lathe" element={<LatheStandPage />} />
         <Route path="stands/:id" element={<StandPage />} />
+        <Route path="history" element={<HistoryPage />} />
         <Route path="mqtt" element={<MqttPage />} />
         <Route path="analytics" element={<AnalyticsPage />} />
         <Route path="*" element={<NotFoundPage />} />
